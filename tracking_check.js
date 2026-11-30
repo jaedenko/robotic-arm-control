@@ -7,9 +7,9 @@ const assert = require('assert');
 const html = fs.readFileSync(__dirname + '/arm_control.html', 'utf8');
 const block = (name) => html.match(new RegExp(`// <${name}>([\\s\\S]*?)// </${name}>`))[1];
 const LIMITS = { T: [0, 180], S: [0, 180], E: [30, 175] }; // same as the page
-const { armToJoints, extendedFingers, pickHand, applyCommand } = new Function('LIMITS',
-  block('armToJoints') + block('handOpenness') + block('simCommand') +
-  '; return { armToJoints, extendedFingers, pickHand, applyCommand };')(LIMITS);
+const { armToJoints, extendedFingers, pickHand, applyCommand, danceAt, DANCE, DANCE_END } = new Function('LIMITS',
+  block('armToJoints') + block('handOpenness') + block('simCommand') + block('dance') +
+  '; return { armToJoints, extendedFingers, pickHand, applyCommand, danceAt, DANCE, DANCE_END };')(LIMITS);
 
 const near = (a, b, msg) => assert(Math.abs(a - b) < 0.5, `${msg}: got ${a}, want ${b}`);
 const P = (x, y) => ({ x, y });
@@ -75,5 +75,14 @@ applyCommand('M10,20,300\r', t); assert.deepStrictEqual([t.T, t.S, t.E], [10, 20
 applyCommand('M50,60', t); assert.deepStrictEqual([t.T, t.S, t.E], [10, 20, 175], 'incomplete M ignored');
 applyCommand('Tabc', t); assert.strictEqual(t.T, 0, 'junk number reads as 0, like toInt()');
 applyCommand('X5', t);   applyCommand('', t); applyCommand('T', t); // unknown / too short: ignored, no throw
+
+// ---- dance timeline ----
+assert(DANCE.every((k, i) => i === 0 || k[0] > DANCE[i - 1][0]), 'keyframes strictly increasing');
+assert(DANCE.every(k => k[1] >= 0 && k[1] <= 180 && k[2] >= 0 && k[2] <= 180 && k[3] >= 30 && k[3] <= 175), 'keyframes inside joint limits');
+assert(DANCE_END > 26 && DANCE_END < 27, 'ends with the ~26.7 s song');
+let d = danceAt(-5); assert.deepStrictEqual([d.T, d.S, d.E, d.G], [90, 90, 90, true], 'before start = rest');
+d = danceAt(DANCE[3][0]); assert.strictEqual(d.G, false, 'claw snaps shut on its keyframe');
+d = danceAt(DANCE_END + 5); assert.deepStrictEqual([d.T, d.S, d.E, d.G], [90, 90, 90, true], 'after end = rest');
+d = danceAt((DANCE[5][0] + DANCE[6][0]) / 2); assert(d.T > 50 && d.T < 130, 'mid-sway is between keyframes');
 
 console.log('tracking_check: all good');
