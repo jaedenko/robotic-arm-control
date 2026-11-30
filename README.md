@@ -60,6 +60,7 @@ supported in Firefox/Safari). Features:
   turret, **W/S** moves the elbow, **H** goes Home, **Space** toggles the claw —
   all joints work simultaneously
 - Adjustable jog speed with a reset button
+- **Dance** button: plays a one-time routine timed to `dance.mp3` (works in the Simulator or on the arm). Tune `DANCE_LEAD` for servo lag
 - A live side-view arm drawing with angle labels, and a turret dial
 - Saved poses (pose + claw state) with optional single-key hotkeys
 - Sequences: chain poses together with per-step move duration and repeat/loop,
