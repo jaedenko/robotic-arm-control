@@ -1622,6 +1622,10 @@
       requestAnimationFrame(tick);
     }));
     audio.pause();
+    if (!stopRequested) { // finished: land exactly on Home (forced, so the throttle can't drop the last command)
+      for (const k of ['T', 'S', 'E']) setJoint(k, HOME[k], { force: true });
+      setClaw(HOME.G);
+    }
     activeSequenceId = null; danceBtn.textContent = 'Dance';
   }
   const danceBtn = document.getElementById('danceBtn');
