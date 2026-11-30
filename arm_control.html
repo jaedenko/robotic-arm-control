@@ -324,6 +324,7 @@
   <div class="status"><div class="dot" id="dot"></div><span id="statusText">Not connected</span></div>
   <div class="top-actions">
     <button id="stopAllBtn" class="stop-all-btn" title="Stop all motion (Esc)">STOP</button>
+    <button id="danceBtn" disabled title="Play the dance routine (needs arm or Simulator)">Dance</button>
     <button id="simBtn" title="Try everything on screen without an arm">Simulator</button>
     <button id="connectBtn" class="primary">Connect</button>
   </div>
@@ -676,6 +677,7 @@
     Object.values(sliders).forEach(s => s.disabled = false);
     setJoystickEnabled(true);
     trackBtn.disabled = false;
+    danceBtn.disabled = false;
     document.body.classList.add('is-connected');
     renderSequences();
   }
@@ -1575,6 +1577,33 @@
   }
 
   function stopSequence() { stopRequested = true; }
+
+  // Dance routine: [turret, shoulder, elbow, claw open, beats]. One beat = 108 bpm (Last Christmas).
+  const BEAT = 556;
+  const DANCE = [
+    [90,90,90,1,2],                                   // intro: rest
+    [90,150,60,1,2],[90,150,60,0,1],[90,150,60,1,1],  // rise, claw snap
+    [45,150,100,1,2],[135,150,100,1,2],               // sway L / R
+    [45,120,60,0,1],[135,120,60,1,1],[45,120,60,0,1],[135,120,60,1,1], // quick wave
+    [90,170,40,1,2],[90,60,150,1,2],                  // big reach up, dip down
+    [60,100,120,0,1],[120,100,120,1,1],[60,100,120,0,1],[120,100,120,1,1],
+    [90,140,70,1,2],[90,90,90,1,2],                   // reset
+  ];
+  async function playDance() {
+    if (activeSequenceId) return;
+    activeSequenceId = 'dance'; stopRequested = false; danceBtn.textContent = 'Stop';
+    const [lo, hi] = [LIMITS.E[0], LIMITS.E[1]];
+    while (!stopRequested) for (const [T, S, E, G, beats] of DANCE) {
+      if (stopRequested) break;
+      const ms = beats * BEAT;
+      animateJointsTo({ T, S, E: Math.max(lo, Math.min(hi, E)) }, ms * 0.85);
+      setClaw(!!G);
+      await sleep(ms);
+    }
+    activeSequenceId = null; danceBtn.textContent = 'Dance';
+  }
+  const danceBtn = document.getElementById('danceBtn');
+  danceBtn.addEventListener('click', () => activeSequenceId === 'dance' ? stopSequence() : playDance());
 
   function escapeHtml(str) {
     const d = document.createElement('div');
